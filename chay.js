@@ -2,7 +2,7 @@
 (function () {
   const SVG = 'http://www.w3.org/2000/svg';
   window.DCLogic = class { constructor(p) { this.props = p || {}; this.state = {}; } setState(o) { this.state = { ...this.state, ...o }; if (this.khiDoi) this.khiDoi(); } };
-  let GOC_ANH = 'anh/';
+  let GOC_ANH = '';
   const HAM = '\u0192'; // dấu báo "chỗ này bấm được" khi giá trị được gửi qua mạng
   const COMP = {};
   const hole = /\{\{\s*([\w.]+)\s*\}\}/g, mot = /^\{\{\s*([\w.]+)\s*\}\}$/;
