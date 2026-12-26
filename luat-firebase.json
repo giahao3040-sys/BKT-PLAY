@@ -1,0 +1,15 @@
+{
+  "rules": {
+    ".read": "auth != null && auth.token.email == 'chutro@bkt.game'",
+    ".write": "auth != null && auth.token.email == 'chutro@bkt.game'",
+    "cong": { ".read": "auth != null" },
+    "man": { "$uid": { ".read": "auth != null && auth.uid == $uid" } },
+    "co": { "$uid": { ".write": "auth != null && auth.uid == $uid" } },
+    "tin": {
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.child('u').val() == auth.uid",
+        ".validate": "newData.child('d').isString() && newData.child('d').val().length < 200000"
+      }
+    }
+  }
+}
