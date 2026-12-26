@@ -15,9 +15,16 @@
   const go = (o) => { const r = {}; let m; for (const k in o) if (k === '_m') m = o[k]; else r[k] = JSON.parse(o[k]); return [m, r]; };
 
   if (vai === 'nguoi') {
-    loi('Đang vào phòng...', 'Chờ xíu nha.'); let cong = null, man = null, uid;
-    const m = new May(el, { gui: (d) => db.ref('tin').push({ u: uid, d: JSON.stringify(d) }).catch(() => {}) });
-    const ve = () => { if (man) { m.nhan(...go(man)); return; } if (cong) m.nhan('DT-VaoPhong', { ...cong, phong: 'BKT Giáng sinh' }); else loi('Chưa mở phòng', 'Chờ chủ trò mở máy chính nhé, trang này sẽ tự chuyển.'); };
+    loi('Đang vào phòng...', 'Chờ xíu nha.'); let cong = null, man = null, uid, hen = 0;
+    // bấm "Đúng là mình" mà laptop chưa trả lời thì báo rõ và tự gửi lại
+    const bang = document.createElement('div'); bang.setAttribute('role', 'status'); bang.style.cssText = 'display:none;position:fixed;left:16px;right:16px;top:44px;z-index:80;padding:12px 16px;border-radius:18px;background:#fff;color:#4B1F45;font:800 16px/1.45 Nunito,sans-serif;text-align:center;box-shadow:0 5px 0 #D3B6DE'; document.body.appendChild(bang);
+    const noi = (t) => { bang.textContent = t; bang.style.display = t ? '' : 'none'; };
+    const day = (d) => db.ref('tin').push({ u: uid, d: JSON.stringify(d) });
+    const xin = (ten, lan) => { clearTimeout(hen); const c = m.kho.va; if (man || !cong || !c || c.x.state.me !== ten) { noi(''); return; }
+      noi(lan < 2 ? 'Đang vào phòng...' : 'Laptop chưa trả lời. Nhờ chủ trò mở lại trang laptop nhé, máy bạn sẽ tự vào.');
+      day({ nhan: ten }).catch((e) => { clearTimeout(hen); noi('Chưa gửi được: ' + (e.code || e.message) + '. Nhờ chủ trò xem lại phần Rules của Firebase nhé.'); }); hen = setTimeout(() => xin(ten, lan + 1), 3000); };
+    const m = new May(el, { gui: (d) => { if (d.nhan) xin(d.nhan, 0); else day(d).catch(() => {}); } });
+    const ve = () => { if (man || !cong) { clearTimeout(hen); noi(''); } if (man) { m.nhan(...go(man)); return; } if (cong) m.nhan('DT-VaoPhong', { ...cong, phong: 'BKT Giáng sinh' }); else loi('Chưa mở phòng', 'Chờ chủ trò mở máy chính nhé, trang này sẽ tự chuyển.'); };
     au.onAuthStateChanged((u) => {
       if (!u) { au.signInAnonymously().catch((e) => loi('Chưa vào được', 'Lỗi: ' + e.code)); return; } if (uid) return; uid = u.uid;
       canhMang(() => { const r = db.ref('co/' + uid); r.onDisconnect().remove(); r.set(true); });
@@ -65,8 +72,10 @@
     const c0 = (await db.ref('co').get()).val() || {}; Object.assign(co, c0); await db.ref('man').remove(); await db.ref('tin').remove();
     const l = (await db.ref('luu').get()).val(); mo(l && bm ? JSON.parse(l) : null); L.datNut($('caidat')); NHAC.gan($('nhac'), () => { if (P) P.ve(); }); $('nhac').style.display = ''; if (!bm) { L.mo = true; P.ve(); }
     db.ref('co').on('child_added', (s) => { co[s.key] = 1; P.coMat(s.key, true); }); db.ref('co').on('child_removed', (s) => { delete co[s.key]; P.coMat(s.key, false); });
-    db.ref('tin').on('child_added', (s) => { const x = s.val(); s.ref.remove(); let d; try { d = JSON.parse(x.d); } catch (_) { return; } try { if (x.r === 'ct') { if (x.u === uid) P.bamCT(d); } else P.tin(x.u, d); } catch (e) { console.error(e); } });
-    canhMang(() => {}); addEventListener('beforeunload', () => { if (P) db.ref('luu').set(JSON.stringify({ s: P.s, t: P.s.man === 'choi' ? P.E.state : null })); });
+    db.ref('tin').on('child_added', (s) => { const x = s.val(); s.ref.remove(); let d; try { d = JSON.parse(x.d); } catch (_) { return; } try { if (x.r === 'ct') { if (x.u === uid) P.bamCT(d); } else if (d.nhan) { delete cu[x.u]; P.tin(x.u, d); P.ve(); } else P.tin(x.u, d); } catch (e) { console.error(e); } });
+    // laptop tắt thì phòng tự đóng, mở lại thì phòng tự mở
+    const rc = db.ref('cong'); canhMang(() => { rc.onDisconnect().remove(); if (cong) rc.set(cong); }); rc.on('value', (s) => { if (!s.val() && cong) rc.set(cong); });
+    addEventListener('beforeunload', () => { if (P) db.ref('luu').set(JSON.stringify({ s: P.s, t: P.s.man === 'choi' ? P.E.state : null })); });
     $('to').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
   });
 })();
